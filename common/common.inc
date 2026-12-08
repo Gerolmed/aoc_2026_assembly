@@ -1,7 +1,19 @@
 %ifndef COMMON_INC
 %define COMMON_INC
-
+%define DEBUG
 [default rel]           ; bracketed form: same as `default rel`, but understood by the CLion plugin
+
+; === utility macros
+
+%macro call_safe 1
+%ifdef DEBUG
+    test spl, 0xf ; check if rsp mod 16 == 0. lower bits should be mod 16
+    jz %%ok
+    ud2 ; breaks gdb
+    %%ok:
+%endif
+    call %1
+%endmacro
 
 ; === libc
 extern printf, puts, putchar

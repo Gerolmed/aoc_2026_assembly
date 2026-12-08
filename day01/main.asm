@@ -26,8 +26,9 @@ cursor: resq 1 ; used for reading line by line
 section .text
 global main
 main:
+    sub rsp, 8 ; entry rsp is 8 mod 16; 2 pushes + 8 = aligned
     push r12 ; input buffer
-    sub rsp, 8 ; align stack to 16
+    push rbx ; callee-saved
 
     lea rax, [default_input]
     cmp edi, 2                  ; argc >= 2 → use argv[1]
@@ -35,14 +36,14 @@ main:
     mov rax, [rsi + 8]
 .load:
     mov rdi, rax
-    call read_file
+    call_safe read_file
     mov r12, rax ; write buffer ptr to r12
     mov [cursor], rax
 
     xor ebx, ebx
 .next:
     lea rdi, [cursor]
-    call parse_int
+    call_safe parse_int
     test rdx, rdx
     jz .done
     add qword [data_list + rax * 8], 1
@@ -52,38 +53,36 @@ main:
     ; Find largest/smallest
     mov rdi, 0
     mov rsi, 0
-    call find_largest
+    call_safe find_largest
     mov [top_3 + 0], rax
 
     mov rdi, 1
-    call find_largest
+    call_safe find_largest
     mov [top_3 + 1 * 8], rax
     mov rdi, 2
-    call find_largest
+    call_safe find_largest
     mov [top_3 + 2 * 8], rax
 
 
     ; Print all results
-    push rbx
-
     lea rdi, [fmt_result]
     lea rsi, [txt_label]
     mov rdx, 1
     mov rcx, [top_3]
-    call print_local
+    call_safe print_local
 
     lea rdi, [fmt_result]
     lea rsi, [txt_label]
     mov rdx, 2
     mov rcx, [top_3+1 * 8]
-    call print_local
+    call_safe print_local
 
 
     lea rdi, [fmt_result]
     lea rsi, [txt_label]
     mov rdx, 3
     mov rcx, [top_3+2 * 8]
-    call print_local
+    call_safe print_local
 
     ; Multiply top results
     mov rax, [top_3]
@@ -92,22 +91,20 @@ main:
     mov rbx, rax
 
     mov rdi, rbx ; print sum of all three indices
-    ;call print_top_mult
 
     lea rdi, [fmt_final_mult]
     lea rsi, [txt_label]
     mov rdx, rbx
-    call print_local
-
-    pop rbx
+    call_safe print_local
 
     mov rdi, r12
-    call free
+    call_safe free
     xor eax, eax
 
 
-    add rsp, 8
+    pop rbx
     pop r12
+    add rsp, 8
     ret
 
 
@@ -168,6 +165,6 @@ find_largest:
 print_local:
     sub rsp, 8
     xor eax, eax
-    call printf
+    call_safe printf
     add rsp, 8
     ret

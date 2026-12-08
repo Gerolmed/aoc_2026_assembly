@@ -18,7 +18,7 @@ read_file:
 
     mov r13, rdi
     lea rsi, [mode_rb]
-    call fopen
+    call_safe fopen
     test rax, rax
     jz .fail
     mov rbx, rax
@@ -26,17 +26,17 @@ read_file:
     mov rdi, rbx
     xor esi, esi
     mov edx, SEEK_END
-    call fseek
+    call_safe fseek
     mov rdi, rbx
-    call ftell
+    call_safe ftell
     mov r12, rax
     mov rdi, rbx
     xor esi, esi
     mov edx, SEEK_SET
-    call fseek
+    call_safe fseek
 
     lea rdi, [r12 + 1]
-    call malloc
+    call_safe malloc
     test rax, rax
     jz .fail
     mov r14, rax
@@ -45,11 +45,11 @@ read_file:
     mov esi, 1
     mov rdx, r12
     mov rcx, rbx
-    call fread
+    call_safe fread
     mov byte [r14 + r12], 0
 
     mov rdi, rbx
-    call fclose
+    call_safe fclose
 
     mov rax, r14
     mov rdx, r12
@@ -62,9 +62,9 @@ read_file:
 
 .fail:
     mov rdi, r13
-    call perror
+    call_safe perror
     mov edi, 1
-    call exit
+    call_safe exit
 
 ; print_int(rdi = int64)
 global print_int
@@ -73,6 +73,6 @@ print_int:
     mov rsi, rdi
     lea rdi, [fmt_i64]
     xor eax, eax
-    call printf
+    call_safe printf
     add rsp, 8
     ret
