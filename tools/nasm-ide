@@ -1,0 +1,7 @@
+#!/bin/sh
+# nasm wrapper for the CLion "Advanced Assembly" plugin's live error check.
+# The plugin assembles a temp copy of the open file without any -I flags, so
+# %include "common.inc" can't be found. This adds the project's include dir.
+# Point Settings → Assembly → Executables → NASM path at this script.
+root=$(cd "$(dirname "$0")/.." && pwd)
+exec nasm -I"$root/common/" "$@"

@@ -1,0 +1,129 @@
+%include "common.inc"
+
+%ifndef INPUT_PATH
+%define INPUT_PATH "input.txt"
+%endif
+
+section .rodata
+default_input: db INPUT_PATH, 0
+
+section .bss
+data_list: resq 1000 ; the occurrences of each number (max 999)
+top_3: resq 3 ; top 3 IDS
+cursor: resq 1 ; used for reading line by line
+
+section .text
+global main
+main:
+    push r12 ; input buffer
+    sub rsp, 8 ; align stack to 16
+
+    lea rax, [default_input]
+    cmp edi, 2                  ; argc >= 2 → use argv[1]
+    jl .load
+    mov rax, [rsi + 8]
+.load:
+    mov rdi, rax
+    call read_file
+    mov r12, rax ; write buffer ptr to r12
+    mov [cursor], rax
+
+    xor ebx, ebx
+.next:
+    lea rdi, [cursor]
+    call parse_int
+    test rdx, rdx
+    jz .done
+    add qword [data_list + rax * 8], 1
+    jmp .next
+
+.done:
+    ; Find largest
+    mov rdi, 0
+    call find_largest
+    mov [top_3 + 0], rax
+
+    mov rdi, 1
+    call find_largest
+    mov [top_3 + 1 * 8], rax
+    mov rdi, 2
+    call find_largest
+    mov [top_3 + 2 * 8], rax
+
+
+    ; Print all results
+    push rbx
+
+    mov rbx, [top_3]
+    mov rdi, [top_3]
+    call print_int
+
+    mov rax, rbx
+    mul qword [top_3+1 * 8]
+    mov rbx, rax
+
+    mov rdi, [top_3+1 * 8]
+    call print_int
+
+    mov rax, rbx
+    mul qword [top_3+2 * 8]
+    mov rbx, rax
+
+    mov rdi, [top_3+2 * 8]
+    call print_int
+
+
+    mov rdi, rbx ; print sum of all three indices
+    call print_int
+
+    pop rbx
+
+    mov rdi, r12
+    call free
+    xor eax, eax
+
+
+    add rsp, 8
+    pop r12
+    ret
+
+
+; find_largest(rdi = top_x_idx) -> rax = largest index
+find_largest:
+    sub rsp, 8
+    push r12; largest index
+    push r13; largest value
+    xor r12, r12
+    xor r13, r13
+    xor ecx, ecx
+.loop:
+    mov r8, 0 ; check previous top values
+.loop_top:
+    ; check if already a top 1 or 2 value
+    cmp r8, rdi
+    jz .loop_compare
+
+    cmp [top_3 + r8 * 8], ecx
+    je .next ; skip if a match is found
+
+    add r8, 1
+    cmp r8, rdi
+    jl .loop_top ; loop if less than nr 1000
+.loop_compare:
+    ; check if larger skip
+    cmp r13, [data_list + ecx * 8]
+    jge .next
+
+    ; new larger value deteced
+    mov r12d, ecx
+    mov r13, [data_list + ecx * 8]
+.next:
+    add ecx, 1
+    cmp ecx, 1000
+    jl .loop ; loop if less than nr 1000
+.done:
+    mov rax, r12
+    pop r13
+    pop r12
+    add rsp, 8
+    ret
