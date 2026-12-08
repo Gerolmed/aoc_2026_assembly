@@ -28,13 +28,9 @@ global main
 main:
     sub rsp, 8 ; entry rsp is 8 mod 16; 2 pushes + 8 = aligned
     push r12 ; input buffer
-    push rbx ; callee-saved
+    push rbx ; multiplied indices
 
     lea rax, [default_input]
-    cmp edi, 2                  ; argc >= 2 → use argv[1]
-    jl .load
-    mov rax, [rsi + 8]
-.load:
     mov rdi, rax
     call_safe read_file
     mov r12, rax ; write buffer ptr to r12
@@ -90,7 +86,7 @@ main:
     mul qword [top_3+2 * 8]
     mov rbx, rax
 
-    mov rdi, rbx ; print sum of all three indices
+    mov rdi, rbx ; print multiplication of all three indices
 
     lea rdi, [fmt_final_mult]
     lea rsi, [txt_label]
@@ -105,6 +101,8 @@ main:
     pop rbx
     pop r12
     add rsp, 8
+
+    xor eax, eax ; exit code 0
     ret
 
 
