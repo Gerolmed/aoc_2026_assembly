@@ -4,10 +4,16 @@
 %define INPUT_PATH "input.txt"
 %endif
 
+;%define LARGEST
+
 section .rodata
 default_input: db INPUT_PATH, 0
 
-txt_top: db "Top", 0
+%ifdef LARGEST
+txt_label: db "Top", 0
+%else
+txt_label: db "Lowest", 0
+%endif
 
 fmt_result:  db "%s Result #%ld: %ld", LF, 0
 fmt_final_mult:  db "%s Results Multiplied: %ld", LF, 0
@@ -43,8 +49,9 @@ main:
     jmp .next
 
 .done:
-    ; Find largest
+    ; Find largest/smallest
     mov rdi, 0
+    mov rsi, 0
     call find_largest
     mov [top_3 + 0], rax
 
@@ -60,20 +67,20 @@ main:
     push rbx
 
     lea rdi, [fmt_result]
-    lea rsi, [txt_top]
+    lea rsi, [txt_label]
     mov rdx, 1
     mov rcx, [top_3]
     call print_local
 
     lea rdi, [fmt_result]
-    lea rsi, [txt_top]
+    lea rsi, [txt_label]
     mov rdx, 2
     mov rcx, [top_3+1 * 8]
     call print_local
 
 
     lea rdi, [fmt_result]
-    lea rsi, [txt_top]
+    lea rsi, [txt_label]
     mov rdx, 3
     mov rcx, [top_3+2 * 8]
     call print_local
@@ -88,7 +95,7 @@ main:
     ;call print_top_mult
 
     lea rdi, [fmt_final_mult]
-    lea rsi, [txt_top]
+    lea rsi, [txt_label]
     mov rdx, rbx
     call print_local
 
@@ -126,10 +133,24 @@ find_largest:
     cmp r8, rdi
     jl .loop_top ; loop if less than nr 1000
 .loop_compare:
-    ; check if larger skip
-    cmp r13, [data_list + ecx * 8]
-    jge .next
+    ; skip unused numbers
+    mov r8, [data_list + ecx * 8]
+    test r8, r8
+    jz .next
 
+    ; if unassigned use this as first value (prevents lowest always 0)
+    test r12, r12
+    jz .loop_assign
+
+    ; check if larger/smaller skip
+    cmp r13, [data_list + ecx * 8]
+%ifdef LARGEST
+    jge .next
+%else
+    jle .next
+%endif
+
+.loop_assign:
     ; new larger value deteced
     mov r12d, ecx
     mov r13, [data_list + ecx * 8]
