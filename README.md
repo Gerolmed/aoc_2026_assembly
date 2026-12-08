@@ -1,3 +1,8 @@
+# My Cheat Sheet
+
+Just building this on the fly to relearn assembly after ages...
+This is just for myself not explanatory in any way
+
 ### Alignment after call.
 
 Be sure to run `sub rsp, 8` before a libc call to ensure stack alignment as call pushes 8. (This also needs to be popped
