@@ -3,7 +3,7 @@
 
 section .rodata
 mode_rb:  db "rb", 0
-fmt_i64:  db "%ld", 10, 0
+fmt_i64:  db "%ld", LF, 0
 
 section .text
 

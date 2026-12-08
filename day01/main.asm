@@ -7,6 +7,11 @@
 section .rodata
 default_input: db INPUT_PATH, 0
 
+txt_top: db "Top", 0
+
+fmt_result:  db "%s Result #%ld: %ld", LF, 0
+fmt_final_mult:  db "%s Results Multiplied: %ld", LF, 0
+
 section .bss
 data_list: resq 1000 ; the occurrences of each number (max 999)
 top_3: resq 3 ; top 3 IDS
@@ -54,27 +59,38 @@ main:
     ; Print all results
     push rbx
 
-    mov rbx, [top_3]
-    mov rdi, [top_3]
-    call print_int
+    lea rdi, [fmt_result]
+    lea rsi, [txt_top]
+    mov rdx, 1
+    mov rcx, [top_3]
+    call print_local
 
-    mov rax, rbx
+    lea rdi, [fmt_result]
+    lea rsi, [txt_top]
+    mov rdx, 2
+    mov rcx, [top_3+1 * 8]
+    call print_local
+
+
+    lea rdi, [fmt_result]
+    lea rsi, [txt_top]
+    mov rdx, 3
+    mov rcx, [top_3+2 * 8]
+    call print_local
+
+    ; Multiply top results
+    mov rax, [top_3]
     mul qword [top_3+1 * 8]
-    mov rbx, rax
-
-    mov rdi, [top_3+1 * 8]
-    call print_int
-
-    mov rax, rbx
     mul qword [top_3+2 * 8]
     mov rbx, rax
 
-    mov rdi, [top_3+2 * 8]
-    call print_int
-
-
     mov rdi, rbx ; print sum of all three indices
-    call print_int
+    ;call print_top_mult
+
+    lea rdi, [fmt_final_mult]
+    lea rsi, [txt_top]
+    mov rdx, rbx
+    call print_local
 
     pop rbx
 
@@ -125,5 +141,12 @@ find_largest:
     mov rax, r12
     pop r13
     pop r12
+    add rsp, 8
+    ret
+
+print_local:
+    sub rsp, 8
+    xor eax, eax
+    call printf
     add rsp, 8
     ret

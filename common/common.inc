@@ -35,4 +35,6 @@ extern next_line
 SEEK_SET equ 0
 SEEK_END equ 2
 
+LF equ 10
+
 %endif
