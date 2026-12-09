@@ -30,13 +30,10 @@ main:
     push r12 ; input buffer
     push rbx ; multiplied indices
 
-    lea rax, [default_input]
-    mov rdi, rax
+    lea rdi, [default_input]
     call_safe read_file
     mov r12, rax ; write buffer ptr to r12
     mov [cursor], rax
-
-    xor ebx, ebx
 .next:
     lea rdi, [cursor]
     call_safe parse_int

@@ -10,7 +10,7 @@ parse_int:
 .skip:
     movzx eax, byte [rsi]
     test al, al
-    jz .none
+    jz .eof
     cmp al, '-'
     jne .not_minus
     movzx ecx, byte [rsi + 1]   ; '-' only counts if a digit follows
@@ -42,15 +42,33 @@ parse_int:
     inc rsi
     jmp .digit
 .done:
-    test r8d, r8d
+    test r8d, r8d ; check internal non zero flag
     jz .store
     neg rax
 .store:
     mov [rdi], rsi
     mov edx, 1
     ret
-.none:
+.eof:
     mov [rdi], rsi
+    xor eax, eax
+    xor edx, edx
+    ret
+
+; next_char(rdi = char** cursor) -> rax = char, rdx = 1 found / 0 end of input
+global next_char
+next_char:
+    mov rsi, [rdi]
+    movzx eax, byte [rsi]
+    test al, al
+    jz .eof
+
+    ;output result
+    inc rsi
+    mov [rdi], rsi
+    mov edx, 1
+    ret
+.eof:
     xor eax, eax
     xor edx, edx
     ret

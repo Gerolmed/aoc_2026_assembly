@@ -38,6 +38,8 @@ extern read_file
 ; parse_int(rdi = char** cursor) -> rax = value, rdx = 1 found / 0 end of input
 ; auto steps
 extern parse_int
+; next_char(rdi = char** cursor) -> rax = char, rdx = 1 found / 0 end of input
+extern next_char
 ; next_line(rdi = char** cursor) -> rax = line start (0 at end), rdx = length
 extern next_line
 
