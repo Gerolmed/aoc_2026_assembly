@@ -4,6 +4,8 @@
 %define INPUT_PATH "input.txt"
 %endif
 
+%define OPTIMIZED_DISTANCE
+
 section .rodata
 default_input: db INPUT_PATH, 0
 fmt_char: db "%c", 0
@@ -11,33 +13,64 @@ fmt_result: db "Traveled Distance: %ld", 0
 
 section .bss
 cursor: resq 1
+%ifdef OPTIMIZED_DISTANCE
+steps_count: resq 6 ; steps to take for each checkpoint
+%endif
 
 section .text
 global main
 
 main:
-    ;sub rsp, 8
-    push rbx ; step_acc
-    push r12; buffer
+    sub rsp, 8
+    push rbx; step_acc
+    push r12; buffer / step index for optimized path after initial count
     push r13; tmp_char
+    push r14; optmized: step_idx
 
     xor rbx, rbx
     xor r13, r13
+    xor r14, r14
 
     lea rdi, [default_input]
     call_safe read_file
     mov r12, rax
     mov [cursor], rax
 
+%ifdef OPTIMIZED_DISTANCE
+    call_safe count_checkpoints
+%endif
+
 .next:
+%ifdef OPTIMIZED_DISTANCE
+    cmp qword [steps_count + r14 * 8], 0
+    je .next_idx
+    dec qword [steps_count + r14 * 8]
+    mov rax, r14
+    jmp .do_step
+.next_idx:
+    test r14, r14
+    jz .to_back
+    ;step back
+
+    dec r14
+    test r14, r14
+    jz .done
+
+    jmp .next
+.to_back:
+    mov r14, 5 ; jump to last item
+    jmp .next
+
+%else
     lea rdi, byte [cursor]
     call_safe next_char
     test edx, edx
     jz .done
-    ; interp char at r13
+    ; interp char at rax
     mov rdi, rax
     call_safe char_to_step ; rax is now target_step
-.do_step:
+%endif
+.do_step: ; expect next step at rax and current at r13
     ; actually step forward
     mov rdi, r13
     mov rsi, rax
@@ -60,14 +93,16 @@ main:
     mov rdi, rbx
     call_safe print_result
 
-
+    ; free buffer
     mov rdi, r12
     call_safe free
 
+
+    pop r14
     pop r13
     pop r12
     pop rbx
-    ;add rsp, 8
+    add rsp, 8
     xor eax, eax ; exit code 0
     ret
 
@@ -168,5 +203,23 @@ print_result:
     lea rdi, [fmt_result]
     xor eax, eax
     call_safe printf
+    add rsp, 8
+    ret
+
+; count_checkpoints() -> uses cursor, writes in steps_count
+count_checkpoints:
+    sub rsp, 8
+
+.next:
+    lea rdi, byte [cursor]
+    call_safe next_char
+    test edx, edx
+    jz .done
+    mov rdi, rax
+    call_safe char_to_step ; rax is now target_step
+    inc qword [steps_count + rax * 8]
+
+    jmp .next
+.done:
     add rsp, 8
     ret
