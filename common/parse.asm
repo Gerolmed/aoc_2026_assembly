@@ -103,3 +103,20 @@ next_line:
     xor eax, eax
     xor edx, edx
     ret
+
+
+; next_line(rdi = char* buffer) -> rax = remaining chars in line (until line or file end)
+global get_line_width
+get_line_width:
+    xor eax, eax
+.next:
+    movzx ecx, byte [rdi]
+    test cl, cl
+    jz .done
+    cmp cl, LF
+    jz .done
+    inc qword rax
+    inc qword rdi
+    jmp .next
+.done:
+    ret

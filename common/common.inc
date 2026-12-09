@@ -43,6 +43,9 @@ extern next_char
 ; next_line(rdi = char** cursor) -> rax = line start (0 at end), rdx = length
 extern next_line
 
+; next_line(rdi = char* buffer) -> rax = remaining chars in line (until line or file end)
+extern get_line_width
+
 %endif
 
 ; --- helpers
