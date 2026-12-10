@@ -100,33 +100,29 @@ find_rects:
 
     ; init vars
     xor ebx, ebx
-    xor eax, eax
+    xor eax, eax ; x iterator
     mov r12, rcx
     mov r13, rdi
     mov r14, rsi
     mov r15, rdx
-
-    ; if y space is less then remaining x
-    ; line width for x we can shorten line width
-    cmp r14, r15
-    jge .next
-
-    sub r12, r15
-    add r12, r14
+    xor ecx, ecx ; y iterator
 
 .next: ; run rect detect, loop remaining x
     inc rax
     mov r8, rax
     add r8, r14
     cmp r8, r12
-    jge .done ; reached end of line
+    jge .done_x ; reached end of line
 
+    ; detect top right corner
     mov rdi, r13
     mov rsi, r14
-    add rsi, rax ; add X offset
+    add rsi, rax ; x + dx
     mov rdx, r15
-    push rcx ; rcs should already be correct to actual full line width
+    add rdx, rcx ; y + dy
+    push rcx
     push rax
+    mov rcx, r12
     call_safe get_char_at
     mov rdx, rax
     pop rax
@@ -139,10 +135,12 @@ find_rects:
     ; now check bottom left
     mov rdi, r13
     mov rsi, r14
+    sub rsi, rcx ; x - dy
     mov rdx, r15
-    add rdx, rax ; add Y offset
-    push rcx ; rcs should already be correct to actual full line width
+    add rdx, rax ; y + dx
+    push rcx
     push rax
+    mov rcx, r12
     call_safe get_char_at
     mov rdx, rax
     pop rax
@@ -154,11 +152,14 @@ find_rects:
     ; now check bottom right
     mov rdi, r13
     mov rsi, r14
-    add rsi, rax ; add X offset
+    add rsi, rax ; x + dx
+    sub rsi, rcx ; (x + dx) - dy
     mov rdx, r15
-    add rdx, rax ; add Y offset
-    push rcx ; rcs should already be correct to actual full line width
+    add rdx, rcx ; y + dy
+    add rdx, rax ; (y + dy) + dx
+    push rcx
     push rax
+    mov rcx, r12
     call_safe get_char_at
     mov rdx, rax
     pop rax
@@ -170,6 +171,14 @@ find_rects:
     ; found a rect
     inc rbx
 
+    jmp .next
+.done_x:
+    xor rax, rax ; reset X
+    inc rcx ; increment Y
+    mov r8, rcx
+    add r8, r15
+    cmp r8, r12
+    jge .done ; reached end of line
     jmp .next
 .done:
     mov rax, rbx
@@ -184,9 +193,22 @@ find_rects:
 
 ; get_char_at(rdi = char *buffer, rsi = x, rdx = y, rcx = line_width) -> rax = char
 get_char_at:
+    cmp rsi, rcx
+    jge .out_of_bounds
+    cmp rsi, 0
+    jl .out_of_bounds
+
+    cmp rdx, rcx
+    jge .out_of_bounds
+    cmp rdx, 0
+    jl .out_of_bounds
+
     inc rcx ; add \n to line width
     imul rdx, rcx
     add rdx, rsi
 
     movzx eax, byte [rdi + rdx]
+    ret
+.out_of_bounds:
+    mov eax, '.'
     ret
